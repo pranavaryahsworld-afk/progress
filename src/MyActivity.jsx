@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
   FaCheckCircle,
-  FaTimesCircle,
   FaLock,
   FaChartLine,
   FaFileAlt,
@@ -16,25 +15,130 @@ const PageLoader = () => (
 
 export default function MyActivity() {
   const [user, setUser] = useState(null);
-  const [progressReport, setProgressReport] = useState(null);
+  const [assessmentData, setAssessmentData] = useState([]);
+  const [assessmentServices, setAssessmentServices] = useState([]);
+  const [otherServices, setOtherServices] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  /* ---------------- MOCK DATA ---------------- */
+  /* ---------------- MOCK / DASHBOARD DATA ---------------- */
   useEffect(() => {
     setTimeout(() => {
-      setUser({
-        name: "Demo User",
-        isPremium: false,
+      setUser({ name: "Demo User", isPremium: false });
+
+      /* 🔥 ONLY EDIT THIS ARRAY */
+      const assessments = [
+        { name: "Self-Assessment 5th to 7th", score: 80 },
+        { name: "Self-Assessment 8th to 10th", score: 70 },
+        { name: "Specialized Skills 11th to 12th", score: 90 },
+        { name: "Career Path Assessment", score: 60 },
+        { name: "Career", score: 40 },
+                { name: "Path", score: 30 },
+
+        // 👉 Add ANY new assessment here
+        // { name: "Personality Test", score: 55 },
+      ];
+
+      setAssessmentData(assessments);
+
+      /* ---------------- AUTO SERVICE BUILDER ---------------- */
+
+      // 1️⃣ Self Assessments (first 3 only)
+      const selfAssessments = assessments.slice(0, 3);
+
+      // 2️⃣ Career Path (exact match)
+      const careerPath = assessments.find(
+        (a) => a.name === "Career Path Assessment"
+      );
+
+      // 3️⃣ Career (exact match)
+      const career = assessments.find(
+        (a) => a.name === "Career"
+      );
+
+      // 4️⃣ Remaining assessments (auto future-proof)
+      const otherAssessmentServices = assessments.filter(
+        (a) =>
+          !selfAssessments.includes(a) &&
+          a.name !== "Career Path Assessment" &&
+          a.name !== "Career"
+      );
+
+      const serviceCards = [];
+
+      if (selfAssessments.length) {
+        serviceCards.push({
+          id: "self-assessments",
+          title: "Self Assessments",
+          description: "Academic & skill evaluations",
+          info: `${selfAssessments.length} Assessments Completed`,
+        });
+      }
+
+      if (careerPath) {
+        serviceCards.push({
+          id: "career-path",
+          title: "Career Path Assessment",
+          description: "Career direction & suitability",
+          info: `Score: ${careerPath.score}%`,
+        });
+      }
+
+      if (career) {
+        serviceCards.push({
+          id: "career",
+          title: "Career",
+          description: "Career awareness & interests",
+          info: `Score: ${career.score}%`,
+        });
+      }
+
+      // 🔥 Any new assessment automatically becomes a service
+      otherAssessmentServices.forEach((item, index) => {
+        serviceCards.push({
+          id: `assessment-${index}-${item.name}`,
+          title: item.name,
+          description: "Assessment progress",
+          info: `Score: ${item.score}%`,
+        });
       });
 
-      setProgressReport({
-        categories: {
-          "Self-Assessment 5th to 7th": 80,
-          "Self-Assessment 8th to 10th": 70,
-          "Specialized Skills 11th to 12th": 90,
-          "Career Path Assessment": 60,
+      setAssessmentServices(serviceCards);
+
+      /* ---------------- OTHER SERVICES ---------------- */
+      setOtherServices([
+        {
+          id: "skills",
+          title: "Skill Learning Paths",
+          description: "Skills you are learning",
+          info: "Skills Completed: 3",
         },
-      });
+        {
+          id: "ai-career",
+          title: "AI Career Recommendation",
+          description: "AI suggested careers",
+          info: "Frontend Developer, UI Engineer",
+        },
+        {
+          id: "resume",
+          title: "Resume Builder",
+          description: "AI-powered resumes",
+          info: "Resumes Created: 2",
+          premium: true,
+        },
+        {
+          id: "mock",
+          title: "Mock Interviews",
+          description: "Practice with AI",
+          info: "Attempts: 3",
+          premium: true,
+        },
+        {
+          id: "pdf",
+          title: "PDF Downloads",
+          description: "Study materials",
+          info: "Downloads: 5",
+        },
+      ]);
 
       setLoading(false);
     }, 800);
@@ -43,51 +147,31 @@ export default function MyActivity() {
   if (loading) return <PageLoader />;
 
   /* ---------------- HELPERS ---------------- */
-  const calculateOverallProgress = () => {
-    const values = Object.values(progressReport.categories);
-    return Math.round(values.reduce((a, b) => a + b, 0) / values.length);
-  };
-
-  const overallProgress = calculateOverallProgress();
-
-  const selfAssessments = Object.entries(
-    progressReport.categories
-  ).filter(([name]) => name !== "Career Path Assessment");
-
-  const careerScore =
-    progressReport.categories["Career Path Assessment"];
+  const overallProgress = Math.round(
+    assessmentData.reduce((sum, a) => sum + a.score, 0) /
+      assessmentData.length
+  );
 
   /* ---------------- STATUS BADGE ---------------- */
-  const StatusBadge = ({ active, premium }) => {
-    if (premium && !user.isPremium)
-      return (
-        <span className="text-xs bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full flex gap-2 items-center">
-          <FaLock size={10} /> Premium
-        </span>
-      );
-
-    if (active)
-      return (
-        <span className="text-xs bg-green-100 text-green-700 px-3 py-1 rounded-full flex gap-2 items-center">
-          <FaCheckCircle size={10} /> Active
-        </span>
-      );
-
-    return (
-      <span className="text-xs bg-gray-100 text-gray-500 px-3 py-1 rounded-full flex gap-2 items-center">
-        <FaTimesCircle size={10} /> Inactive
+  const StatusBadge = ({ premium }) =>
+    premium && !user.isPremium ? (
+      <span className="text-xs bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full flex items-center gap-1">
+        <FaLock size={10} /> Premium
+      </span>
+    ) : (
+      <span className="text-xs bg-green-100 text-green-700 px-3 py-1 rounded-full flex items-center gap-1">
+        <FaCheckCircle size={10} /> Active
       </span>
     );
-  };
 
-  /* ---------------- ACTIVITY CARD ---------------- */
+  /* ---------------- CARD ---------------- */
   const ActivityCard = ({ title, description, info, premium }) => (
     <div className="bg-white rounded-xl shadow-sm border p-6 hover:shadow-md transition">
       <div className="flex justify-between mb-2">
         <h3 className="font-semibold text-gray-800">{title}</h3>
-        <StatusBadge active premium={premium} />
+        <StatusBadge premium={premium} />
       </div>
-      <p className="text-sm text-gray-600 mb-4">{description}</p>
+      <p className="text-sm text-gray-600 mb-3">{description}</p>
       <p className="text-sm font-medium text-gray-800">{info}</p>
     </div>
   );
@@ -103,9 +187,9 @@ export default function MyActivity() {
         <p className="text-gray-600 mt-1">Welcome back, {user.name}</p>
       </div>
 
-      {/* ASSESSMENT PROGRESS (UNCHANGED UI) */}
+      {/* ASSESSMENT PROGRESS */}
       <div className="max-w-6xl mx-auto mb-10">
-        <h2 className="text-xl font-bold mb-4 flex gap-2 items-center">
+        <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
           <FaChartLine className="text-sky-600" />
           Assessment Progress
         </h2>
@@ -131,7 +215,7 @@ export default function MyActivity() {
                   strokeWidth="3"
                 />
               </svg>
-              <div className="absolute inset-0 flex flex-col justify-center items-center">
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
                 <span className="text-3xl font-bold text-sky-700">
                   {overallProgress}%
                 </span>
@@ -142,85 +226,43 @@ export default function MyActivity() {
 
           {/* BARS */}
           <div className="flex-grow space-y-4">
-            {Object.entries(progressReport.categories).map(
-              ([name, score]) => (
-                <div key={name}>
-                  <div className="flex justify-between text-xs mb-1">
-                    <span>{name}</span>
-                    <span>{score}%</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div
-                      className="bg-green-500 h-2 rounded-full"
-                      style={{ width: `${score}%` }}
-                    />
-                  </div>
+            {assessmentData.map((item) => (
+              <div key={item.name}>
+                <div className="flex justify-between text-xs mb-1">
+                  <span>{item.name}</span>
+                  <span>{item.score}%</span>
                 </div>
-              )
-            )}
+                <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div
+                    className="bg-green-500 h-2 rounded-full"
+                    style={{ width: `${item.score}%` }}
+                  />
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
 
       {/* SERVICE ACTIVITY */}
       <div className="max-w-6xl mx-auto">
-        <h2 className="text-xl font-bold mb-4 flex gap-2 items-center">
+        <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
           <FaFileAlt className="text-orange-500" />
           Service Activity
         </h2>
 
+        {/* ASSESSMENT SERVICES */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
+          {assessmentServices.map((service) => (
+            <ActivityCard key={service.id} {...service} />
+          ))}
+        </div>
+
+        {/* OTHER SERVICES */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {/* CAREER PATH AS SERVICE */}
-          <ActivityCard
-            title="Career Path Assessment"
-            description="Career direction & suitability"
-            info={`Score: ${careerScore}%`}
-          />
-
-          {/* SELF ASSESSMENTS AS SERVICE */}
-          <ActivityCard
-            title="Self Assessments"
-            description="Academic & skill evaluations"
-            info={`${selfAssessments.length} Assessments: 75%`}
-          />
-
-          <ActivityCard
-            title="Career Roadmap"
-            description="Your personalized career journey"
-            info="Progress: 65%"
-          />
-
-          <ActivityCard
-            title="Skill Learning Paths"
-            description="Skills you are learning"
-            info="Skills Completed: 3"
-          />
-
-          <ActivityCard
-            title="AI Career Recommendation"
-            description="AI suggested careers"
-            info="Frontend Developer, UI Engineer"
-          />
-
-          <ActivityCard
-            title="Resume Builder"
-            description="AI-powered resumes"
-            info="Resumes Created: 2"
-            premium
-          />
-
-          <ActivityCard
-            title="Mock Interviews"
-            description="Practice with AI"
-            info="Attempts: 3"
-            premium
-          />
-
-          <ActivityCard
-            title="PDF Downloads"
-            description="Study materials"
-            info="Downloads: 5"
-          />
+          {otherServices.map((service) => (
+            <ActivityCard key={service.id} {...service} />
+          ))}
         </div>
       </div>
     </div>
